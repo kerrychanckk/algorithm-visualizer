@@ -1,0 +1,813 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sorting & Searching Visualizer</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=Fira+Code:wght@500&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Inter', sans-serif; background-color: #f3f4f6; }
+        .code-font { font-family: 'Fira Code', monospace; }
+        
+        /* Bar styles */
+        .bar {
+            transition: height 0.2s ease, background-color 0.2s ease;
+            display: flex;
+            align-items: flex-end;
+            justify-content: center;
+            overflow: hidden;
+        }
+        .bar-val {
+            font-size: 10px;
+            color: rgba(0,0,0,0.6);
+            margin-bottom: 2px;
+            font-weight: bold;
+        }
+        .bar-default { background-color: #60a5fa; } /* Blue-400 */
+        .bar-compare { background-color: #facc15; } /* Yellow-400 */
+        .bar-swap { background-color: #ef4444; }    /* Red-500 */
+        .bar-sorted { background-color: #22c55e; }  /* Green-500 */
+        
+        /* Search specific colors */
+        .bar-checking { background-color: #f472b6; } /* Pink-400 */
+        .bar-found { background-color: #10b981; border: 3px solid #064e3b; } /* Emerald-500 */
+        .bar-dimmed { opacity: 0.3; }
+
+        /* Pseudocode Highlight */
+        .line-highlight {
+            background-color: #374151; /* gray-700 */
+            color: #fbbf24; /* amber-300 */
+            border-radius: 4px;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col p-4">
+
+    <!-- Back Button -->
+    <div class="w-full max-w-6xl mx-auto mb-4 flex justify-between">
+        <a href="#" class="inline-flex items-center text-indigo-600 font-medium hover:text-indigo-800 transition-colors">
+            <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 mr-2" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M10 19l-7-7m0 0l7-7m-7 7h18" />
+            </svg>
+            Home
+        </a>
+    </div>
+
+    <div class="w-full max-w-6xl mx-auto grid grid-cols-1 lg:grid-cols-3 gap-6">
+        
+        <!-- Left: Controls & Info -->
+        <div class="lg:col-span-1 space-y-6">
+            <div class="bg-white p-6 rounded-2xl shadow-lg border border-gray-200">
+                <h1 class="text-2xl font-bold text-gray-800 mb-2">Algorithm Visualizer</h1>
+                
+                <!-- Algorithm Selection -->
+                <div class="space-y-2 mb-6">
+                    <label class="text-xs font-bold text-gray-400 uppercase tracking-wider">Sorting Algorithms</label>
+                    <div class="grid grid-cols-1 gap-2">
+                        <button onclick="setAlgorithm('bubble')" id="btn-bubble" class="algo-btn w-full text-left px-4 py-2 rounded-lg border border-gray-200 hover:border-indigo-300 text-gray-600 font-medium transition text-sm">Bubble Sort</button>
+                        <button onclick="setAlgorithm('selection')" id="btn-selection" class="algo-btn w-full text-left px-4 py-2 rounded-lg border border-gray-200 hover:border-indigo-300 text-gray-600 font-medium transition text-sm">Selection Sort</button>
+                        <button onclick="setAlgorithm('insertion')" id="btn-insertion" class="algo-btn w-full text-left px-4 py-2 rounded-lg border border-gray-200 hover:border-indigo-300 text-gray-600 font-medium transition text-sm">Insertion Sort</button>
+                    </div>
+                    
+                    <label class="text-xs font-bold text-gray-400 uppercase tracking-wider mt-4 block">Searching Algorithms</label>
+                    <div class="grid grid-cols-1 gap-2">
+                        <button onclick="setAlgorithm('linearSearch')" id="btn-linearSearch" class="algo-btn w-full text-left px-4 py-2 rounded-lg border border-gray-200 hover:border-indigo-300 text-gray-600 font-medium transition text-sm">Sequential Search</button>
+                        <button onclick="setAlgorithm('binarySearch')" id="btn-binarySearch" class="algo-btn w-full text-left px-4 py-2 rounded-lg border border-gray-200 hover:border-indigo-300 text-gray-600 font-medium transition text-sm">Binary Search</button>
+                    </div>
+                </div>
+
+                <!-- Controls -->
+                <div class="space-y-4">
+                    <!-- Search Input -->
+                    <div id="search-controls" class="hidden">
+                        <label class="text-xs font-bold text-gray-400 uppercase tracking-wider">Target Number</label>
+                        <div class="flex gap-2">
+                            <input type="number" id="target-input" class="w-full border border-gray-300 rounded px-2 py-1" placeholder="Val">
+                            <button onclick="pickRandomTarget()" class="bg-gray-200 hover:bg-gray-300 px-3 py-1 rounded text-xs font-bold">Random</button>
+                        </div>
+                    </div>
+
+                    <div class="flex justify-between items-center">
+                        <label class="text-xs font-bold text-gray-400 uppercase tracking-wider">Array Size</label>
+                        <input type="range" id="size-slider" min="5" max="30" value="15" class="w-24" oninput="generateNewArray()">
+                    </div>
+                    <div class="flex justify-between items-center">
+                        <label class="text-xs font-bold text-gray-400 uppercase tracking-wider">Speed</label>
+                        <input type="range" id="speed-slider" min="1" max="100" value="50" class="w-24">
+                    </div>
+                    
+                    <!-- Buttons Grid -->
+                    <div class="grid grid-cols-3 gap-2 pt-2">
+                        <!-- Reset -->
+                        <button onclick="resetAndGenerate()" class="col-span-1 px-2 py-3 bg-gray-200 text-gray-700 font-bold rounded-lg hover:bg-gray-300 transition text-sm">
+                            Reset
+                        </button>
+                        
+                        <!-- Step Button -->
+                        <button onclick="stepForward()" id="step-btn" class="col-span-1 px-2 py-3 bg-blue-500 text-white font-bold rounded-lg hover:bg-blue-600 transition shadow-md text-sm flex items-center justify-center">
+                            Step ➡️
+                        </button>
+
+                        <!-- Start/Pause Button -->
+                        <button onclick="togglePlayPause()" id="play-btn" class="col-span-1 px-2 py-3 bg-green-500 text-white font-bold rounded-lg hover:bg-green-600 transition shadow-md text-sm">
+                            Start
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Explanation Card -->
+            <div class="bg-white p-6 rounded-2xl shadow-lg border border-gray-200">
+                <h2 id="algo-title" class="text-lg font-bold text-indigo-600 mb-2">Bubble Sort</h2>
+                
+                <div class="mb-4 text-sm bg-gray-50 p-3 rounded border border-gray-200">
+                    <div class="flex justify-between mb-1">
+                        <span class="text-gray-500">Time Complexity:</span>
+                        <span id="algo-time" class="font-mono font-bold text-gray-800">O(n²)</span>
+                    </div>
+                    <div class="flex justify-between">
+                        <span class="text-gray-500">Space Complexity:</span>
+                        <span id="algo-space" class="font-mono font-bold text-gray-800">O(1)</span>
+                    </div>
+                </div>
+
+                <p id="algo-desc" class="text-sm text-gray-600 leading-relaxed mb-4">
+                    Repeatedly steps through the list...
+                </p>
+                
+                <!-- Pseudocode Container -->
+                <div class="bg-gray-900 p-3 rounded-lg overflow-x-auto mb-4">
+                    <div id="algo-code" class="code-font text-xs text-gray-400 flex flex-col gap-1">
+                        <!-- Lines injected by JS -->
+                    </div>
+                </div>
+
+                <!-- Variable Trace -->
+                <div>
+                    <label class="text-xs font-bold text-gray-400 uppercase tracking-wider">Variables</label>
+                    <div id="var-trace" class="mt-1 p-3 bg-indigo-50 border border-indigo-100 rounded-lg font-mono text-xs text-indigo-900 grid grid-cols-2 gap-y-1 gap-x-4">
+                        <span class="text-gray-400 italic">Waiting to start...</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Right: Visualization Area -->
+        <div class="lg:col-span-2 bg-white p-6 rounded-2xl shadow-lg border border-gray-200 flex flex-col">
+            <!-- Legend -->
+            <div id="sort-legend" class="flex flex-wrap justify-center gap-4 mb-4 text-xs font-bold text-gray-500">
+                <div class="flex items-center"><span class="w-3 h-3 bg-blue-400 rounded-sm mr-1"></span> Unsorted</div>
+                <div class="flex items-center"><span class="w-3 h-3 bg-yellow-400 rounded-sm mr-1"></span> Compare</div>
+                <div class="flex items-center"><span class="w-3 h-3 bg-red-500 rounded-sm mr-1"></span> Swap/Insert</div>
+                <div class="flex items-center"><span class="w-3 h-3 bg-green-500 rounded-sm mr-1"></span> Sorted</div>
+            </div>
+            <!-- Search Legend -->
+            <div id="search-legend" class="hidden flex flex-wrap justify-center gap-4 mb-4 text-xs font-bold text-gray-500">
+                <div class="flex items-center"><span class="w-3 h-3 bg-blue-400 rounded-sm mr-1"></span> Range</div>
+                <div class="flex items-center"><span class="w-3 h-3 bg-pink-400 rounded-sm mr-1"></span> Checking</div>
+                <div class="flex items-center"><span class="w-3 h-3 bg-emerald-500 border-2 border-emerald-900 rounded-sm mr-1"></span> Found</div>
+                <div class="flex items-center"><span class="w-3 h-3 bg-gray-300 opacity-50 rounded-sm mr-1"></span> Eliminated</div>
+            </div>
+
+            <!-- Chart Container -->
+            <div id="bar-container" class="flex-grow flex items-end justify-center gap-1 h-96 w-full border-b-2 border-gray-200 pb-1">
+                <!-- Bars generated by JS -->
+            </div>
+            
+            <div id="status-msg" class="text-center mt-4 text-gray-600 font-medium h-6"></div>
+        </div>
+
+    </div>
+
+    <script>
+        // --- State ---
+        let array = [];
+        let originalArray = []; // Store the starting state
+        let currentAlgo = 'bubble';
+        let isSorting = false;
+        let isPaused = false;
+        let stepTriggered = false; 
+        let stopSorting = false;
+        
+        const container = document.getElementById('bar-container');
+        const sizeSlider = document.getElementById('size-slider');
+        const speedSlider = document.getElementById('speed-slider');
+        const playBtn = document.getElementById('play-btn');
+        const stepBtn = document.getElementById('step-btn');
+        const statusMsg = document.getElementById('status-msg');
+        const codeContainer = document.getElementById('algo-code');
+        const searchControls = document.getElementById('search-controls');
+        const targetInput = document.getElementById('target-input');
+        const varTraceContainer = document.getElementById('var-trace');
+
+        // --- Algorithms Data ---
+        const algoInfo = {
+            'bubble': {
+                title: 'Bubble Sort',
+                time: 'O(n²)',
+                space: 'O(1)',
+                desc: 'Think of bubbles rising to the top. We compare two neighbors side-by-side. If the one on the left is bigger, we swap them. We keep doing this pass over and over until the biggest numbers "bubble" up to the end of the line.',
+                codeLines: [
+                    'for i from 0 to N-1',
+                    '  for j from 0 to N-i-1',
+                    '    if A[j] > A[j+1]',
+                    '      swap(A[j], A[j+1])'
+                ]
+            },
+            'selection': {
+                title: 'Selection Sort',
+                time: 'O(n²)',
+                space: 'O(1)',
+                desc: 'We look through the entire unsorted list to find the absolute smallest number. Once we find it, we swap it with the first number in the unsorted pile. We repeat this for the second smallest, third smallest, and so on.',
+                codeLines: [
+                    'for i from 0 to N-1',
+                    '  min_idx = i',
+                    '  for j from i+1 to N',
+                    '    if A[j] < A[min_idx]',
+                    '      min_idx = j',
+                    '  swap(A[min_idx], A[i])'
+                ]
+            },
+            'insertion': {
+                title: 'Insertion Sort',
+                time: 'O(n²)',
+                space: 'O(1)',
+                desc: 'Like sorting cards in your hand. You pick up one card at a time (the "key") and slide it backwards into the sorted pile on the left until it fits in the correct spot.',
+                codeLines: [
+                    'for i from 1 to N',
+                    '  key = A[i]',
+                    '  j = i - 1',
+                    '  while j >= 0 and A[j] > key',
+                    '    A[j+1] = A[j]',
+                    '    j = j - 1',
+                    '  A[j+1] = key'
+                ]
+            },
+            'linearSearch': {
+                title: 'Sequential (Linear) Search',
+                time: 'O(n)',
+                space: 'O(1)',
+                desc: 'The simplest way to search: we check every single number one by one, starting from the beginning, until we find the one we are looking for (or run out of numbers).',
+                codeLines: [
+                    'for i from 0 to N-1',
+                    '  if A[i] == target',
+                    '    return Found at i',
+                    'return Not Found'
+                ]
+            },
+            'binarySearch': {
+                title: 'Binary Search',
+                time: 'O(log n)',
+                space: 'O(1)',
+                desc: 'Like finding a word in a dictionary. Open the middle page. Is your word before or after? If it\'s before, ignore the second half. If after, ignore the first half. Repeat until found. *Requires a sorted list*.',
+                codeLines: [
+                    'low = 0, high = N - 1',
+                    'while low <= high',
+                    '  mid = (low + high) / 2',
+                    '  if A[mid] == target: return Found',
+                    '  if A[mid] < target: low = mid + 1',
+                    '  else: high = mid - 1'
+                ]
+            }
+        };
+
+        // --- Core Functions ---
+
+        async function setAlgorithm(algo) {
+            // Stop any running animation safely before switching
+            if (isSorting) {
+                await stopCurrentAnimation();
+            }
+
+            currentAlgo = algo;
+            
+            // Update UI Buttons
+            document.querySelectorAll('.algo-btn').forEach(btn => {
+                btn.className = "algo-btn w-full text-left px-4 py-2 rounded-lg border border-gray-200 hover:border-indigo-300 text-gray-600 font-medium transition text-sm";
+            });
+            const activeBtn = document.getElementById(`btn-${algo}`);
+            activeBtn.className = "algo-btn w-full text-left px-4 py-2 rounded-lg border-2 border-indigo-500 bg-indigo-50 text-indigo-700 font-bold transition text-sm";
+
+            // Update Info
+            const data = algoInfo[algo];
+            document.getElementById('algo-title').textContent = data.title;
+            document.getElementById('algo-time').textContent = data.time;
+            document.getElementById('algo-space').textContent = data.space;
+            document.getElementById('algo-desc').textContent = data.desc;
+            
+            // Toggle Controls
+            if (algo === 'linearSearch' || algo === 'binarySearch') {
+                searchControls.classList.remove('hidden');
+                document.getElementById('sort-legend').classList.add('hidden');
+                document.getElementById('search-legend').classList.remove('hidden');
+            } else {
+                searchControls.classList.add('hidden');
+                document.getElementById('sort-legend').classList.remove('hidden');
+                document.getElementById('search-legend').classList.add('hidden');
+            }
+
+            // Render Code Lines
+            codeContainer.innerHTML = '';
+            data.codeLines.forEach((line, index) => {
+                const div = document.createElement('div');
+                div.textContent = line;
+                div.id = `code-line-${index}`;
+                div.className = "px-2 py-0.5 whitespace-pre";
+                codeContainer.appendChild(div);
+            });
+            
+            // Reset state to initial using the SAME data (don't generate new)
+            performReset();
+        }
+
+        function highlightLine(lineIndex) {
+            const lines = codeContainer.children;
+            for(let line of lines) {
+                line.classList.remove('line-highlight');
+            }
+            if (lineIndex !== null) {
+                const target = document.getElementById(`code-line-${lineIndex}`);
+                if(target) target.classList.add('line-highlight');
+            }
+        }
+
+        function updateVariables(vars) {
+            varTraceContainer.innerHTML = '';
+            if (!vars || Object.keys(vars).length === 0) {
+                varTraceContainer.innerHTML = '<span class="text-gray-400 italic">...</span>';
+                return;
+            }
+            for (const [key, val] of Object.entries(vars)) {
+                const el = document.createElement('div');
+                // Format the output: Key in bold, Value regular
+                el.innerHTML = `<span class="font-bold text-indigo-600">${key}:</span> <span class="text-gray-800">${val}</span>`;
+                varTraceContainer.appendChild(el);
+            }
+        }
+
+        // Debounce timer for slider
+        let resizeTimeout;
+        function generateNewArray() {
+            clearTimeout(resizeTimeout);
+            resizeTimeout = setTimeout(async () => {
+                if (isSorting) {
+                    await stopCurrentAnimation();
+                }
+                initNewArray();
+            }, 100);
+        }
+
+        // Called by Reset Button
+        async function resetAndGenerate() {
+            if (isSorting) {
+                await stopCurrentAnimation();
+            }
+            initNewArray();
+        }
+
+        // Stops the current loop and waits for it to officially exit
+        async function stopCurrentAnimation() {
+            stopSorting = true;
+            isPaused = false; // Break out of any pause loop
+            
+            // Wait until the sort function sets isSorting = false at its end
+            while(isSorting) {
+                await new Promise(resolve => setTimeout(resolve, 50));
+            }
+        }
+
+        function initNewArray() {
+            resetStateVariables();
+            
+            const size = parseInt(sizeSlider.value);
+            array = [];
+            
+            // Generate Random Data
+            for (let i = 0; i < size; i++) {
+                const height = Math.floor(Math.random() * 90) + 10;
+                array.push(height);
+            }
+
+            // Store this initial state for "Reset" functionality
+            originalArray = [...array]; 
+            
+            performReset(); // Prepare the board (sort if binary search)
+            pickRandomTarget();
+        }
+
+        // Called internally by setAlgorithm to restore state
+        function performReset() {
+            resetStateVariables();
+            // Restore from original copy
+            array = [...originalArray];
+            
+            // Special handling for Binary Search: requires sorted array
+            if (currentAlgo === 'binarySearch') {
+                array.sort((a,b) => a-b);
+                statusMsg.textContent = "Array sorted for Binary Search (Reset).";
+            } else {
+                statusMsg.textContent = "Ready";
+            }
+            
+            drawBars();
+            updateVariables({}); // Clear variables
+        }
+
+        function resetStateVariables() {
+            stopSorting = false;
+            isSorting = false;
+            isPaused = false;
+            
+            playBtn.disabled = false;
+            playBtn.classList.remove('opacity-50', 'cursor-not-allowed');
+            updatePlayButtonState('start');
+            stepBtn.disabled = false;
+            stepBtn.classList.remove('opacity-50', 'cursor-not-allowed');
+
+            highlightLine(null);
+            updateVariables({});
+        }
+
+        function drawBars() {
+            container.innerHTML = '';
+            const size = array.length;
+            for (let i = 0; i < size; i++) {
+                const height = array[i];
+                const bar = document.createElement('div');
+                bar.style.height = `${height}%`;
+                bar.style.width = `${100/size}%`;
+                bar.className = 'bar bar-default mx-0.5 rounded-t-sm';
+                bar.id = `bar-${i}`;
+                
+                const label = document.createElement('span');
+                label.className = 'bar-val';
+                label.textContent = height;
+                bar.appendChild(label);
+
+                container.appendChild(bar);
+            }
+        }
+
+        function pickRandomTarget() {
+            if (array.length > 0) {
+                if (Math.random() > 0.2) {
+                    const randomVal = array[Math.floor(Math.random() * array.length)];
+                    targetInput.value = randomVal;
+                } else {
+                    targetInput.value = Math.floor(Math.random() * 90) + 10;
+                }
+            }
+        }
+
+        function updatePlayButtonState(state) {
+            if (state === 'start') {
+                playBtn.textContent = "Start";
+                playBtn.className = "col-span-1 px-2 py-3 bg-green-500 text-white font-bold rounded-lg hover:bg-green-600 transition shadow-md text-sm";
+            } else if (state === 'pause') {
+                playBtn.textContent = "Pause";
+                playBtn.className = "col-span-1 px-2 py-3 bg-amber-500 text-white font-bold rounded-lg hover:bg-amber-600 transition shadow-md text-sm";
+            } else if (state === 'resume') {
+                playBtn.textContent = "Resume";
+                playBtn.className = "col-span-1 px-2 py-3 bg-green-600 text-white font-bold rounded-lg hover:bg-green-700 transition shadow-md text-sm";
+            }
+        }
+
+        function togglePlayPause() {
+            if (!isSorting) {
+                startSort(false); // Start normally
+            } else {
+                isPaused = !isPaused;
+                if (isPaused) {
+                    updatePlayButtonState('resume');
+                    statusMsg.textContent = "Paused";
+                } else {
+                    updatePlayButtonState('pause');
+                    statusMsg.textContent = "Running...";
+                }
+            }
+        }
+
+        function stepForward() {
+            if (!isSorting) {
+                // If not started, start in paused mode
+                startSort(true); 
+                stepTriggered = true; // Allow first frame
+            } else {
+                if (!isPaused) {
+                    // If running, pause it first
+                    isPaused = true;
+                    updatePlayButtonState('resume');
+                    statusMsg.textContent = "Paused";
+                }
+                stepTriggered = true;
+            }
+        }
+
+        async function startSort(startPaused = false) {
+            if(isSorting) return;
+            isSorting = true;
+            
+            // Handle Start Paused (for Step Mode)
+            isPaused = startPaused;
+            if (isPaused) {
+                updatePlayButtonState('resume');
+                statusMsg.textContent = "Paused (Stepping)";
+            } else {
+                updatePlayButtonState('pause');
+                statusMsg.textContent = `Running ${algoInfo[currentAlgo].title}...`;
+            }
+            
+            if (currentAlgo === 'bubble') await bubbleSort();
+            else if (currentAlgo === 'selection') await selectionSort();
+            else if (currentAlgo === 'insertion') await insertionSort();
+            else if (currentAlgo === 'linearSearch') await linearSearch();
+            else if (currentAlgo === 'binarySearch') await binarySearch();
+
+            if (!stopSorting) {
+                if (!currentAlgo.includes('Search')) {
+                    statusMsg.textContent = "Complete! 🎉";
+                    highlightLine(null);
+                    // Disable controls until reset
+                    playBtn.disabled = true;
+                    playBtn.classList.add('opacity-50', 'cursor-not-allowed');
+                    playBtn.textContent = "Done";
+                    stepBtn.disabled = true;
+                    stepBtn.classList.add('opacity-50', 'cursor-not-allowed');
+
+                    const bars = document.querySelectorAll('.bar');
+                    for(let i=0; i<bars.length; i++) {
+                        bars[i].className = 'bar bar-sorted mx-0.5 rounded-t-sm';
+                        // Simple visual fill, no delays needed
+                    }
+                } else {
+                    playBtn.disabled = true;
+                    playBtn.classList.add('opacity-50', 'cursor-not-allowed');
+                    stepBtn.disabled = true;
+                    stepBtn.classList.add('opacity-50', 'cursor-not-allowed');
+                }
+            }
+            
+            isSorting = false;
+        }
+
+        // --- Helpers ---
+        async function checkPaused() {
+            // If the start button was pressed, we might not be paused.
+            // If the step button was pressed (and we are paused), we wait for trigger.
+            if (!isPaused) return; 
+            
+            while (isPaused) {
+                if (stepTriggered) {
+                    stepTriggered = false; 
+                    return; 
+                }
+                await new Promise(resolve => setTimeout(resolve, 50));
+            }
+        }
+
+        async function sleep(ms) {
+            await checkPaused();
+            const speedVal = parseInt(speedSlider.value);
+            const delay = Math.max(5, 1000 - (speedVal * 9.5)); 
+            return new Promise(resolve => setTimeout(resolve, delay));
+        }
+
+        function updateBar(idx, height, colorClass) {
+            const bar = document.getElementById(`bar-${idx}`);
+            if(bar) {
+                if(height !== null) {
+                    bar.style.height = `${height}%`;
+                    bar.querySelector('.bar-val').textContent = height;
+                }
+                if(colorClass) bar.className = `bar ${colorClass} mx-0.5 rounded-t-sm`;
+            }
+        }
+
+        // --- Sorting Algorithms ---
+
+        async function bubbleSort() {
+            const n = array.length;
+            highlightLine(0);
+            updateVariables({ i: 0, N: n });
+            
+            for (let i = 0; i < n - 1; i++) {
+                highlightLine(1);
+                updateVariables({ i: i, N: n });
+
+                for (let j = 0; j < n - i - 1; j++) {
+                    if (stopSorting) return;
+
+                    highlightLine(2);
+                    // Show comparison
+                    updateVariables({ i: i, j: j, 'A[j]': array[j], 'A[j+1]': array[j+1] });
+
+                    updateBar(j, null, 'bar-compare');
+                    updateBar(j+1, null, 'bar-compare');
+                    await sleep();
+
+                    if (array[j] > array[j+1]) {
+                        highlightLine(3);
+                        let temp = array[j];
+                        array[j] = array[j+1];
+                        array[j+1] = temp;
+
+                        updateBar(j, array[j], 'bar-swap');
+                        updateBar(j+1, array[j+1], 'bar-swap');
+                        
+                        // Show swap state
+                        updateVariables({ i: i, j: j, 'A[j]': array[j], 'A[j+1]': array[j+1], Action: 'Swap!' });
+                        await sleep();
+                    }
+
+                    updateBar(j, null, 'bar-default');
+                    updateBar(j+1, null, 'bar-default');
+                }
+                updateBar(n - 1 - i, null, 'bar-sorted');
+            }
+            updateBar(0, null, 'bar-sorted');
+            updateVariables({}); // Clear
+        }
+
+        async function selectionSort() {
+            const n = array.length;
+            highlightLine(0);
+            updateVariables({ i: 0, N: n });
+
+            for (let i = 0; i < n; i++) {
+                if (stopSorting) return;
+                
+                highlightLine(1);
+                let minIdx = i;
+                updateVariables({ i: i, min_idx: minIdx });
+                updateBar(minIdx, null, 'bar-swap');
+
+                highlightLine(2);
+                for (let j = i + 1; j < n; j++) {
+                    if (stopSorting) return;
+
+                    highlightLine(3);
+                    updateVariables({ i: i, min_idx: minIdx, j: j, 'A[j]': array[j], 'A[min]': array[minIdx] });
+                    updateBar(j, null, 'bar-compare');
+                    await sleep();
+
+                    if (array[j] < array[minIdx]) {
+                        highlightLine(4);
+                        updateBar(minIdx, null, 'bar-default');
+                        minIdx = j;
+                        updateVariables({ i: i, min_idx: minIdx, j: j, Note: 'New Min Found!' });
+                        updateBar(minIdx, null, 'bar-swap');
+                        await sleep();
+                    } else {
+                        updateBar(j, null, 'bar-default');
+                    }
+                }
+
+                highlightLine(5);
+                if (minIdx !== i) {
+                    let temp = array[i];
+                    array[i] = array[minIdx];
+                    array[minIdx] = temp;
+                    
+                    updateBar(i, array[i], 'bar-sorted');
+                    updateBar(minIdx, array[minIdx], 'bar-default');
+                    updateVariables({ i: i, min_idx: minIdx, Action: 'Swap Min to Start' });
+                } else {
+                    updateBar(i, null, 'bar-sorted');
+                }
+                await sleep();
+            }
+            updateVariables({});
+        }
+
+        async function insertionSort() {
+            const n = array.length;
+            updateBar(0, null, 'bar-sorted');
+            
+            highlightLine(0);
+            for (let i = 1; i < n; i++) {
+                if (stopSorting) return;
+
+                highlightLine(1);
+                let key = array[i];
+                updateVariables({ i: i, key: key });
+
+                highlightLine(2);
+                let j = i - 1;
+                updateVariables({ i: i, key: key, j: j });
+                
+                updateBar(i, null, 'bar-swap');
+                await sleep();
+
+                highlightLine(3);
+                while (j >= 0 && array[j] > key) {
+                    if (stopSorting) return;
+
+                    highlightLine(4);
+                    updateVariables({ i: i, key: key, j: j, 'A[j]': array[j], Action: 'Shift A[j] right' });
+                    updateBar(j, null, 'bar-compare');
+                    await sleep();
+
+                    array[j + 1] = array[j];
+                    updateBar(j + 1, array[j + 1], 'bar-sorted');
+                    updateBar(j, null, 'bar-swap');
+                    
+                    highlightLine(5);
+                    j = j - 1;
+                    updateVariables({ i: i, key: key, j: j });
+                    await sleep();
+                }
+                highlightLine(6);
+                array[j + 1] = key;
+                updateBar(j + 1, key, 'bar-sorted');
+                updateVariables({ i: i, key: key, j: j, Action: 'Insert Key' });
+                
+                for(let k=0; k<=i; k++) updateBar(k, null, 'bar-sorted');
+            }
+            updateVariables({});
+        }
+
+        // --- Searching Algorithms ---
+
+        async function linearSearch() {
+            const n = array.length;
+            const target = parseInt(targetInput.value);
+            
+            highlightLine(0);
+            for (let i = 0; i < n; i++) {
+                if (stopSorting) return;
+
+                highlightLine(1);
+                updateVariables({ i: i, target: target, 'A[i]': array[i] });
+                updateBar(i, null, 'bar-checking');
+                await sleep();
+
+                if (array[i] === target) {
+                    highlightLine(2);
+                    statusMsg.textContent = `Found ${target} at index ${i}!`;
+                    updateBar(i, null, 'bar-found');
+                    updateVariables({ i: i, target: target, Status: 'FOUND!' });
+                    return;
+                }
+                updateBar(i, null, 'bar-dimmed'); // Eliminated
+            }
+            highlightLine(3);
+            statusMsg.textContent = `${target} Not Found.`;
+            updateVariables({ Status: 'Not Found' });
+        }
+
+        async function binarySearch() {
+            let low = 0;
+            let high = array.length - 1;
+            const target = parseInt(targetInput.value);
+
+            for(let i=0; i<array.length; i++) updateBar(i, null, 'bar-default');
+
+            highlightLine(0);
+            updateVariables({ low: low, high: high, target: target });
+            
+            while (low <= high) {
+                if (stopSorting) return;
+                highlightLine(1);
+
+                for(let i=0; i<array.length; i++) {
+                    if(i < low || i > high) updateBar(i, null, 'bar-dimmed');
+                    else updateBar(i, null, 'bar-default');
+                }
+                await sleep();
+
+                let mid = Math.floor((low + high) / 2);
+                highlightLine(2);
+                updateVariables({ low: low, high: high, mid: mid, 'A[mid]': array[mid], target: target });
+                updateBar(mid, null, 'bar-checking'); 
+                await sleep();
+
+                highlightLine(3);
+                if (array[mid] === target) {
+                    updateBar(mid, null, 'bar-found');
+                    statusMsg.textContent = `Found ${target} at index ${mid}!`;
+                    updateVariables({ Status: 'FOUND at ' + mid });
+                    return;
+                }
+
+                highlightLine(4);
+                if (array[mid] < target) {
+                    low = mid + 1;
+                    updateVariables({ low: low, high: high, Note: 'Target is larger (go right)' });
+                } else {
+                    highlightLine(5);
+                    high = mid - 1;
+                    updateVariables({ low: low, high: high, Note: 'Target is smaller (go left)' });
+                }
+            }
+            statusMsg.textContent = `${target} Not Found.`;
+            updateVariables({ Status: 'Not Found' });
+        }
+
+        // Init
+        setAlgorithm('bubble');
+        initNewArray();
+
+    </script>
+</body>
+</html>
